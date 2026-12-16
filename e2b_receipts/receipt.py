@@ -439,6 +439,7 @@ def render_arena_html(summary: dict[str, Any], receipts: list[dict[str, Any]]) -
   <p class="subtitle">Modelled on Arena's public WebDev / Code / Agent Arena sandbox workflow (run independently on Garnet infrastructure; no affiliation or endorsement).</p>
 
   <div class="callout">
+    <strong>Scripted stand-in arms (not live LLM runs):</strong> The arms labelled "Model A" and "Model B" are constructed scripts standing in for two models, and the off-policy egress calls (<code>example.com</code>, <code>httpbin.org</code>) are planted to exercise live E2B sandbox capture and allowlist enforcement.<br>
     <strong>Prompt evaluated side-by-side:</strong> {_esc(summary.get("prompt", ""))}<br>
     <strong>Evidence-derived baseline allowlist:</strong> {allowlist_html}<br>
     <strong>Generated at:</strong> {_esc(summary.get("generated_at", ""))}

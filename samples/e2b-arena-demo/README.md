@@ -1,5 +1,7 @@
 # E2B Sandbox Receipts — Arena-Style Side-by-Side Web-App Eval Demo
 
+**Note on the demo arms:** The arms labelled "Model A" and "Model B" below are constructed scripts in `e2b_receipts/arena_demo.py` standing in for two models, not live LLM runs, and the off-policy egress calls (`example.com`, `httpbin.org`) are planted to test Jibril eBPF capture and allowlist enforcement inside real E2B sandboxes.
+
 Modelled on Arena's public WebDev / Code / Agent Arena sandbox workflow (run independently on Garnet infrastructure; no affiliation or endorsement).
 
 ## Goal
