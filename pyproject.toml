@@ -14,7 +14,7 @@ harbor = ["harbor[modal]>=0.23.0"]
 test = ["pytest", "pytest-asyncio", "harbor[modal]>=0.23.0"]
 
 [tool.setuptools]
-packages = ["modal_receipts", "sidecar"]
+packages = ["modal_receipts", "sidecar", "e2b_receipts"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

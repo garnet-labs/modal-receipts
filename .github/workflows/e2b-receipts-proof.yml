@@ -1,0 +1,156 @@
+name: E2B Receipts Proof (Embed 6.18 + Jibril)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode: preflight, pilot, or full"
+        required: true
+        default: "preflight"
+        type: choice
+        options:
+          - preflight
+          - pilot
+          - full
+
+jobs:
+  e2b-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout modal-receipts
+        uses: actions/checkout@v4
+
+      - name: Preflight runner capabilities (KVM, Docker, disk, RAM)
+        run: |
+          set -euo pipefail
+          ls -la /dev/kvm
+          sudo chmod 666 /dev/kvm
+          nproc
+          free -h
+          df -h /
+          docker --version
+          docker compose version
+          python3 --version
+
+      - name: Run offline unit tests
+        run: |
+          python3 -m pip install --quiet pytest
+          pytest -q tests/test_e2b_receipts.py
+
+      - name: Stop here for preflight
+        if: ${{ inputs.mode == 'preflight' }}
+        run: echo "Preflight passed: /dev/kvm, Docker, Compose, and unit tests are ready."
+
+      - name: Restore cached operator 6.18.36 kernel
+        if: ${{ inputs.mode != 'preflight' }}
+        id: kernel-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
+          key: vmlinux-6.18.36-garnet-e2b-v1
+
+      - name: Checkout E2B runtime (Embed compose)
+        if: ${{ inputs.mode != 'preflight' }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/e2b-dev/runtime.git /tmp/e2b-runtime
+          git -C /tmp/e2b-runtime rev-parse HEAD
+
+      - name: Build operator 6.18.36 kernel with eBPF/ftrace/kprobes (if not cached)
+        if: ${{ inputs.mode != 'preflight' && steps.kernel-cache.outputs.cache-hit != 'true' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc flex bison bc libelf-dev libssl-dev dwarves
+          mkdir -p /tmp/kbuild /tmp/kbuild-cache
+          git clone -q --depth 1 --branch microvm-kernel6.18-6.18.36-71.136.amzn2023 \
+            https://github.com/amazonlinux/linux /tmp/kbuild/linux-6.18
+          cd /tmp/kbuild/linux-6.18
+          CONFIG_SRC=$(ls /tmp/e2b-runtime/firecracker/fc-kernels/configs/x86_64/6.1.*.config | sort -V | tail -n 1)
+          echo "Using E2B base config: ${CONFIG_SRC}"
+          cp "${CONFIG_SRC}" .config
+          ./scripts/config \
+            --enable MODULES \
+            --enable BPF_JIT \
+            --enable BPF_JIT_ALWAYS_ON \
+            --enable FTRACE_SYSCALLS \
+            --enable KPROBES \
+            --enable KPROBE_EVENTS \
+            --enable KALLSYMS_ALL \
+            --disable MODULE_SIG \
+            --set-str BUILD_SALT "6.18.36-garnet-e2b"
+          make olddefconfig >/tmp/olddef.log 2>&1
+          grep -E '^CONFIG_(MODULES|BPF_JIT|BPF_JIT_ALWAYS_ON|FTRACE_SYSCALLS|KPROBES|KPROBE_EVENTS|KALLSYMS_ALL|DEBUG_INFO_BTF)=' .config
+          make -j"$(nproc)" vmlinux >/tmp/kbuild.log 2>&1 || { tail -n 60 /tmp/kbuild.log; exit 1; }
+          objcopy --strip-debug vmlinux /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
+          ls -lh /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
+          sha256sum /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
+          rm -rf /tmp/kbuild
+
+      - name: Start E2B Embed stack (stock 6.1 kernel first)
+        if: ${{ inputs.mode != 'preflight' }}
+        run: |
+          set -euo pipefail
+          cd /tmp/e2b-runtime/embed/compose
+          docker compose up -d --wait
+          docker compose exec -T ready cat /run/e2b/sdk.env > /tmp/e2b-sdk.env
+          chmod 600 /tmp/e2b-sdk.env
+          python3 -m pip install --quiet e2b
+
+      - name: Run stock E2B 6.1 kernel control (expect 4/76 attach failure)
+        if: ${{ inputs.mode != 'preflight' }}
+        run: |
+          set -euo pipefail
+          set -a; . /tmp/e2b-sdk.env; set +a
+          python3 -m e2b_receipts.arena_demo --mode stock-control --template base --out out-e2b
+
+      - name: Install operator 6.18.36 kernel and rebuild garnet-e2b template
+        if: ${{ inputs.mode != 'preflight' }}
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /fc-kernels/vmlinux-6.18-garnet/amd64
+          sudo cp /tmp/kbuild-cache/vmlinux-6.18-garnet.bin /fc-kernels/vmlinux-6.18-garnet/amd64/vmlinux.bin
+          sudo chmod 644 /fc-kernels/vmlinux-6.18-garnet/amd64/vmlinux.bin
+          cd /tmp/e2b-runtime/embed/compose
+          cat > compose.override.yaml <<'EOF'
+          services:
+            orchestrator:
+              environment:
+                DEFAULT_KERNEL_VERSION: vmlinux-6.18-garnet
+            api:
+              environment:
+                DEFAULT_KERNEL_VERSION: vmlinux-6.18-garnet
+          EOF
+          docker compose up -d --wait
+          set -a; . /tmp/e2b-sdk.env; set +a
+          python3 - <<'PY'
+          import time
+          from e2b import Template
+          t0 = time.time()
+          info = Template.build(
+              Template().from_template("base"),
+              "garnet-e2b",
+              cpu_count=2,
+              memory_mb=2048,
+              skip_cache=True,
+              on_build_logs=lambda e: print(str(e)[:160], flush=True),
+          )
+          print(f"Built garnet-e2b in {time.time() - t0:.1f}s: {info}", flush=True)
+          PY
+
+      - name: Run pilot or full Arena-style E2B receipts proof
+        if: ${{ inputs.mode != 'preflight' }}
+        run: |
+          set -euo pipefail
+          set -a; . /tmp/e2b-sdk.env; set +a
+          python3 -m e2b_receipts.arena_demo --mode "${{ inputs.mode }}" --template garnet-e2b --out out-e2b
+          cat out-e2b/summary.json
+
+      - name: Upload E2B receipts artifact bundle
+        if: ${{ always() && inputs.mode != 'preflight' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2b-receipts-${{ inputs.mode }}
+          path: out-e2b/
+          if-no-files-found: warn
