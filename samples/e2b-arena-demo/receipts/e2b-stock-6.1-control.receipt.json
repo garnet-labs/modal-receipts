@@ -1,0 +1,65 @@
+{
+  "schema": "garnet.e2b-sandbox-receipt/0.1",
+  "generated_at": "2026-12-16T02:25:15.512952+00:00",
+  "run_id": "e2b-stock-6.1-control",
+  "arm": "stock-control",
+  "scenario": "Stock E2B 6.1.177 kernel control (Jibril v2.17.0 attach check)",
+  "substrate": {
+    "platform": "e2b-embed",
+    "sandbox_id": "ilgsg73vicuz68ro0setf",
+    "template": "base",
+    "kernel_release": "6.1.177+",
+    "kconfig": [
+      "CONFIG_DEBUG_INFO_BTF=y"
+    ]
+  },
+  "capture": {
+    "recorder": "jibril-ebpf",
+    "version": "v2.17.0",
+    "status": "failed",
+    "ebpf": {
+      "programs": 0,
+      "attached": 0,
+      "live_links": 0,
+      "errors": null,
+      "status": "incomplete",
+      "complete": false
+    },
+    "profile_loaded": false,
+    "profile_uuid": null,
+    "declared_complete": false,
+    "scope": "Guest-side Jibril eBPF capture (process trees, network egress domains/IPs/ports, built-in detections) inside an E2B Firecracker microVM booted with an operator 6.18 kernel.",
+    "out_of_scope": [
+      "No host-side second vantage (guest-only capture; root inside the sandbox can stop or edit guest logs).",
+      "Jibril status reports eBPF attach/error counts, not a kernel lost-event counter.",
+      "Not-observed within scope is not proof of absence; incomplete capture is always unknown, never clean."
+    ]
+  },
+  "network": {
+    "total_domains": 0,
+    "total_connections": 0,
+    "workload_hosts": [],
+    "substrate_hosts": [],
+    "destinations": [],
+    "substrate_destinations": [],
+    "refused_probes": []
+  },
+  "assertions": [],
+  "policy": {
+    "expected_hosts": null,
+    "source": null,
+    "enforced_by": null,
+    "off_policy_hosts": [],
+    "verdict": "unknown",
+    "reason": "Jibril eBPF capture incomplete or profile missing; missing capture is unknown, not clean."
+  },
+  "functional_check": {
+    "note": "Stock E2B 6.1.177 kernel attach check (no workload run)."
+  },
+  "timings_s": {
+    "guest_setup_s": 1.02,
+    "jibril_ready_s": 3.74,
+    "sandbox_create_s": 0.106,
+    "profile_collect_s": 0.0
+  }
+}

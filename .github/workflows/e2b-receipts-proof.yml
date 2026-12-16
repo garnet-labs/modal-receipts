@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      RUN_MODE: ${{ github.event.inputs.mode || 'full' }}
+      RUN_MODE: ${{ github.event.inputs.mode || 'preflight' }}
     steps:
       - name: Checkout modal-receipts
         uses: actions/checkout@v4
