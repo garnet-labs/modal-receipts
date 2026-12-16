@@ -55,11 +55,10 @@ jobs:
       - name: Restore cached operator 6.18.36 kernel
         if: ${{ env.RUN_MODE != 'preflight' }}
         id: kernel-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
           key: vmlinux-6.18.36-garnet-e2b-v1
-          save-always: true
 
       - name: Checkout E2B runtime (Embed compose)
         if: ${{ env.RUN_MODE != 'preflight' }}
@@ -98,6 +97,13 @@ jobs:
           ls -lh /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
           sha256sum /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
           rm -rf /tmp/kbuild
+
+      - name: Save operator 6.18.36 kernel to Actions cache
+        if: ${{ env.RUN_MODE != 'preflight' && steps.kernel-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
+          key: vmlinux-6.18.36-garnet-e2b-v1
 
       - name: Start E2B Embed stack (stock 6.1 kernel first)
         if: ${{ env.RUN_MODE != 'preflight' }}

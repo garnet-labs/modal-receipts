@@ -50,6 +50,14 @@ def test_parse_ebpf_status_complete_vs_stock_failure():
     assert ok["complete"] is True
     assert ok["attached"] == 72
 
+    ok_dict = parse_ebpf_status({"ebpf": {"programs": 76, "attached": 72, "live_links": 37, "errors": {}, "status": "ready"}})
+    assert ok_dict["complete"] is True
+    assert ok_dict["errors"] == 0
+
+    err_dict = parse_ebpf_status({"ebpf": {"programs": 76, "attached": 72, "live_links": 37, "errors": {"p1": "fail"}}})
+    assert err_dict["complete"] is False
+    assert err_dict["errors"] == 1
+
     stock = parse_ebpf_status({"ebpf": {"programs": 76, "attached": 4, "live_links": 4, "errors": 37, "status": "failed"}})
     assert stock["complete"] is False
     assert stock["attached"] == 4

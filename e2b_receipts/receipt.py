@@ -11,6 +11,7 @@ from typing import Any
 RECEIPT_SCHEMA = "garnet.e2b-sandbox-receipt/0.1"
 MIN_ATTACHED_PROGRAMS = 60
 SUBSTRATE_HOSTS = frozenset({"events.e2b.local"})
+SUBSTRATE_DNS_IPS = frozenset({"8.8.8.8", "127.0.0.53"})
 
 
 def _norm_host(host: str) -> str:
@@ -43,7 +44,21 @@ def parse_ebpf_status(raw: dict[str, Any] | None) -> dict[str, Any]:
     attached = int(eb.get("attached") or 0)
     live_links = int(eb.get("live_links") or 0)
     raw_errors = eb.get("errors")
-    errors = int(raw_errors) if raw_errors is not None else None
+    if raw_errors is None:
+        errors: int | None = None
+    elif isinstance(raw_errors, dict):
+        if raw_errors and all(isinstance(v, (int, float)) for v in raw_errors.values()):
+            errors = sum(int(v) for v in raw_errors.values())
+        else:
+            errors = len(raw_errors)
+    elif isinstance(raw_errors, list):
+        errors = len(raw_errors)
+    elif isinstance(raw_errors, (int, float)):
+        errors = int(raw_errors)
+    elif isinstance(raw_errors, str) and raw_errors.strip().isdigit():
+        errors = int(raw_errors.strip())
+    else:
+        errors = 1
     status = str(eb.get("status") or ("ready" if attached >= MIN_ATTACHED_PROGRAMS and errors == 0 else "incomplete"))
     complete = programs > 0 and attached >= MIN_ATTACHED_PROGRAMS and errors == 0
     return {
@@ -131,7 +146,12 @@ def parse_jibril_profile(profile: dict[str, Any] | None) -> dict[str, Any]:
                 for ch, count in sorted(rec["chains"].items(), key=lambda kv: (-kv[1], kv[0]))
             ],
         }
-        if host in SUBSTRATE_HOSTS:
+        is_substrate_dns = (
+            host in SUBSTRATE_DNS_IPS
+            and entry["protocols"] == ["UDP"]
+            and entry["ports"] == [53]
+        )
+        if host in SUBSTRATE_HOSTS or is_substrate_dns:
             substrate_dests.append(entry)
         else:
             workload_dests.append(entry)

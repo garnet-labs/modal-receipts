@@ -341,6 +341,8 @@ def run_arm(
         timings["profile_collect_s"] = collect_s
         if profile is not None:
             write_json(str(out_dir / "profiles" / f"{run_id}.profile.json"), profile)
+        if ebpf_status:
+            write_json(str(out_dir / "logs" / f"{run_id}.ebpf.status.json"), ebpf_status)
 
         receipt = build_e2b_receipt(
             run_id=run_id,
