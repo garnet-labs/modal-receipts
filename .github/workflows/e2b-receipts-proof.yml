@@ -20,13 +20,12 @@ on:
           - pilot
           - full
 
-env:
-  RUN_MODE: ${{ inputs.mode || 'preflight' }}
-
 jobs:
   e2b-receipts:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      RUN_MODE: ${{ github.event.inputs.mode || 'preflight' }}
     steps:
       - name: Checkout modal-receipts
         uses: actions/checkout@v4
