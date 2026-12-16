@@ -1,6 +1,13 @@
 name: E2B Receipts Proof (Embed 6.18 + Jibril)
 
 on:
+  push:
+    branches:
+      - "devin/*"
+    paths:
+      - ".github/workflows/e2b-receipts-proof.yml"
+      - "e2b_receipts/**"
+      - "tests/test_e2b_receipts.py"
   workflow_dispatch:
     inputs:
       mode:
@@ -12,6 +19,9 @@ on:
           - preflight
           - pilot
           - full
+
+env:
+  RUN_MODE: ${{ inputs.mode || 'preflight' }}
 
 jobs:
   e2b-receipts:
@@ -39,11 +49,11 @@ jobs:
           pytest -q tests/test_e2b_receipts.py
 
       - name: Stop here for preflight
-        if: ${{ inputs.mode == 'preflight' }}
+        if: ${{ env.RUN_MODE == 'preflight' }}
         run: echo "Preflight passed: /dev/kvm, Docker, Compose, and unit tests are ready."
 
       - name: Restore cached operator 6.18.36 kernel
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         id: kernel-cache
         uses: actions/cache@v4
         with:
@@ -51,14 +61,14 @@ jobs:
           key: vmlinux-6.18.36-garnet-e2b-v1
 
       - name: Checkout E2B runtime (Embed compose)
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/e2b-dev/runtime.git /tmp/e2b-runtime
           git -C /tmp/e2b-runtime rev-parse HEAD
 
       - name: Build operator 6.18.36 kernel with eBPF/ftrace/kprobes (if not cached)
-        if: ${{ inputs.mode != 'preflight' && steps.kernel-cache.outputs.cache-hit != 'true' }}
+        if: ${{ env.RUN_MODE != 'preflight' && steps.kernel-cache.outputs.cache-hit != 'true' }}
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -89,7 +99,7 @@ jobs:
           rm -rf /tmp/kbuild
 
       - name: Start E2B Embed stack (stock 6.1 kernel first)
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
           cd /tmp/e2b-runtime/embed/compose
@@ -99,14 +109,14 @@ jobs:
           python3 -m pip install --quiet e2b
 
       - name: Run stock E2B 6.1 kernel control (expect 4/76 attach failure)
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
           set -a; . /tmp/e2b-sdk.env; set +a
           python3 -m e2b_receipts.arena_demo --mode stock-control --template base --out out-e2b
 
       - name: Install operator 6.18.36 kernel and rebuild garnet-e2b template
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
           sudo mkdir -p /fc-kernels/vmlinux-6.18-garnet/amd64
@@ -140,17 +150,17 @@ jobs:
           PY
 
       - name: Run pilot or full Arena-style E2B receipts proof
-        if: ${{ inputs.mode != 'preflight' }}
+        if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
           set -a; . /tmp/e2b-sdk.env; set +a
-          python3 -m e2b_receipts.arena_demo --mode "${{ inputs.mode }}" --template garnet-e2b --out out-e2b
+          python3 -m e2b_receipts.arena_demo --mode "${RUN_MODE}" --template garnet-e2b --out out-e2b
           cat out-e2b/summary.json
 
       - name: Upload E2B receipts artifact bundle
-        if: ${{ always() && inputs.mode != 'preflight' }}
+        if: ${{ always() && env.RUN_MODE != 'preflight' }}
         uses: actions/upload-artifact@v4
         with:
-          name: e2b-receipts-${{ inputs.mode }}
+          name: e2b-receipts-${{ env.RUN_MODE }}
           path: out-e2b/
           if-no-files-found: warn
