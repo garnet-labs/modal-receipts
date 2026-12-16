@@ -118,7 +118,7 @@ def _setup_and_start_jibril(
     jibril_status: dict[str, Any] = {}
     ebpf_status: dict[str, Any] = {}
     polls = 50 if expect_attach else 20
-    for _ in range(polls):
+    for attempt in range(polls):
         _, o, _ = _run(
             sb,
             "cat /var/run/jibril/jibril.status.json 2>/dev/null; echo; echo ---; "
@@ -141,7 +141,7 @@ def _setup_and_start_jibril(
         eb = ebpf_status.get("ebpf", ebpf_status) if isinstance(ebpf_status, dict) else {}
         if expect_attach and eb.get("programs") and (eb.get("attached") or 0) >= 60:
             break
-        if not expect_attach and "DEAD" in alive_str and (eb.get("programs") or _ > 6):
+        if not expect_attach and "DEAD" in alive_str and (eb.get("programs") or attempt > 6):
             break
         time.sleep(0.5)
 

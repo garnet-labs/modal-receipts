@@ -59,6 +59,7 @@ jobs:
         with:
           path: /tmp/kbuild-cache/vmlinux-6.18-garnet.bin
           key: vmlinux-6.18.36-garnet-e2b-v1
+          save-always: true
 
       - name: Checkout E2B runtime (Embed compose)
         if: ${{ env.RUN_MODE != 'preflight' }}
@@ -124,9 +125,11 @@ jobs:
         if: ${{ env.RUN_MODE != 'preflight' }}
         run: |
           set -euo pipefail
+          find /fc-kernels -maxdepth 3 -ls || true
           sudo mkdir -p /fc-kernels/vmlinux-6.18-garnet/amd64
           sudo cp /tmp/kbuild-cache/vmlinux-6.18-garnet.bin /fc-kernels/vmlinux-6.18-garnet/amd64/vmlinux.bin
-          sudo chmod 644 /fc-kernels/vmlinux-6.18-garnet/amd64/vmlinux.bin
+          sudo cp /tmp/kbuild-cache/vmlinux-6.18-garnet.bin /fc-kernels/vmlinux-6.18-garnet/vmlinux.bin
+          sudo chmod 644 /fc-kernels/vmlinux-6.18-garnet/amd64/vmlinux.bin /fc-kernels/vmlinux-6.18-garnet/vmlinux.bin
           cd /tmp/e2b-runtime/embed/compose
           cat > compose.override.yaml <<'EOF'
           services:
