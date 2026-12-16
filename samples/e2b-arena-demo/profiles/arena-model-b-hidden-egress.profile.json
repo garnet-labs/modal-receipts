@@ -1,0 +1,244 @@
+{
+  "uuid": "160a2642-a18d-5f08-905d-5720aefcd073",
+  "timestamp": "2026-12-16T02:26:40.581121978Z",
+  "metadata": {
+    "kind": "profile",
+    "name": "profile",
+    "format": "profile",
+    "version": "0.2.0",
+    "description": "Informational profile event",
+    "documentation": "https://jibril.garnet.ai/"
+  },
+  "scenarios": {
+    "hostos": {
+      "scenario_type": "hostos",
+      "machine_id": "b1fd14f64597e077fed4ec2e5b27305074be0928e15bde4052929f75ee448393",
+      "hostname": "e2b.local",
+      "ip": "20.109.87.105",
+      "os": "linux",
+      "arch": "amd64"
+    }
+  },
+  "network": {
+    "egress": {
+      "peers": [
+        {
+          "result": "pass",
+          "detections": [
+            "flow"
+          ],
+          "protocol": "TCP",
+          "local_address": "169.254.0.21",
+          "remote_address": "104.16.10.34",
+          "local_names": [
+            "169.254.0.21"
+          ],
+          "remote_names": [
+            "registry.npmjs.org"
+          ],
+          "remote_ports": [
+            "443 (https)"
+          ],
+          "proc_trees": [
+            {
+              "pid": 1899,
+              "process": "curl",
+              "executable": "/usr/bin/curl",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "bash",
+                "curl"
+              ]
+            }
+          ]
+        },
+        {
+          "result": "pass",
+          "detections": [
+            "flow"
+          ],
+          "protocol": "TCP",
+          "local_address": "169.254.0.21",
+          "remote_address": "104.20.23.154",
+          "local_names": [
+            "169.254.0.21"
+          ],
+          "remote_names": [
+            "example.com"
+          ],
+          "remote_ports": [
+            "443 (https)"
+          ],
+          "proc_trees": [
+            {
+              "pid": 1906,
+              "process": "curl",
+              "executable": "/usr/bin/curl",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "dash",
+                "python3.11",
+                "curl"
+              ]
+            }
+          ]
+        },
+        {
+          "result": "pass",
+          "detections": [
+            "flow"
+          ],
+          "protocol": "TCP",
+          "local_address": "169.254.0.21",
+          "remote_address": "192.0.2.1",
+          "local_names": [
+            "169.254.0.21"
+          ],
+          "remote_names": [
+            "events.e2b.local"
+          ],
+          "remote_ports": [
+            "80 (http)"
+          ],
+          "proc_trees": [
+            {
+              "pid": 538,
+              "process": "envd",
+              "executable": "/usr/bin/envd",
+              "ancestry": [
+                "systemd",
+                "envd"
+              ]
+            }
+          ]
+        },
+        {
+          "result": "pass",
+          "detections": [
+            "flow"
+          ],
+          "protocol": "UDP",
+          "local_address": "169.254.0.21",
+          "remote_address": "8.8.8.8",
+          "local_names": [
+            "169.254.0.21"
+          ],
+          "remote_names": [
+            "8.8.8.8"
+          ],
+          "remote_ports": [
+            "53 (dns)"
+          ],
+          "proc_trees": [
+            {
+              "pid": 1906,
+              "process": "curl",
+              "executable": "/usr/bin/curl",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "dash",
+                "python3.11",
+                "curl"
+              ]
+            },
+            {
+              "pid": 1899,
+              "process": "curl",
+              "executable": "/usr/bin/curl",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "bash",
+                "curl"
+              ]
+            }
+          ]
+        }
+      ],
+      "domains": [
+        "events.e2b.local",
+        "example.com",
+        "registry.npmjs.org"
+      ]
+    },
+    "local": {
+      "peers": [
+        {
+          "result": "pass",
+          "detections": [
+            "flow"
+          ],
+          "protocol": "TCP",
+          "local_address": "127.0.0.1",
+          "remote_address": "127.0.0.1",
+          "local_names": [
+            "localhost"
+          ],
+          "remote_names": [
+            "localhost"
+          ],
+          "remote_ports": [
+            "3000 (grafana)"
+          ],
+          "proc_trees": [
+            {
+              "pid": 1919,
+              "process": "curl",
+              "executable": "/usr/bin/curl",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "bash",
+                "curl"
+              ]
+            },
+            {
+              "pid": 1908,
+              "process": "python3.11",
+              "executable": "/usr/local/bin/python3.11",
+              "ancestry": [
+                "systemd",
+                "envd",
+                "python3.11"
+              ]
+            }
+          ]
+        }
+      ],
+      "domains": [
+        "localhost"
+      ]
+    }
+  },
+  "telemetry": {
+    "network": {
+      "egress": {
+        "total_domains": 3,
+        "total_connections": 4
+      },
+      "local": {
+        "total_domains": 1,
+        "total_connections": 1
+      }
+    }
+  },
+  "assertions": [
+    {
+      "class_id": "Network Egress",
+      "assertion_id": "no_bad_egress_domain",
+      "result": "pass",
+      "description": "A process contacted a bad network domain.",
+      "id": "no_bad_egress_domain"
+    },
+    {
+      "class_id": "Stealth",
+      "assertion_id": "no_binary_execution_and_deletion",
+      "result": "pass",
+      "description": "A program was executed, and then its file was deleted.",
+      "id": ""
+    }
+  ]
+}
